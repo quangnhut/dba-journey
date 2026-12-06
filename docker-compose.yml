@@ -1,0 +1,56 @@
+# DBA lab: MySQL 8.4, PostgreSQL 17, MongoDB 8
+# Start:   docker compose up -d
+# Stop:    docker compose down          (keeps data)
+# Reset:   docker compose down -v       (DESTROYS all data — that's the point of a lab)
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: lab-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "3307:3306"          # host 3306 is taken by your local MySQL
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./datasets:/datasets
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      retries: 10
+
+  postgres:
+    image: postgres:17
+    container_name: lab-postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./datasets:/datasets
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      retries: 10
+
+  mongo:
+    image: mongo:8.0
+    container_name: lab-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./datasets:/datasets
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 10
+
+volumes:
+  mysql-data:
+  pg-data:
+  mongo-data:
